@@ -1,0 +1,41 @@
+region       = "eu-west-1"
+project_name = "private-app"
+
+# Source IP allowed to reach the internal ALB (your public IP /32, via VPN/Direct Connect)
+allowed_alb_cidr = "203.0.113.10/32"
+
+# Compute
+instance_type        = "t3.micro"
+asg_min_size         = 2
+asg_desired_capacity = 2
+asg_max_size         = 6
+cpu_target_value     = 60
+
+# RDS MySQL
+db_instance_class        = "db.t3.medium"
+db_engine_version        = "8.0"
+db_allocated_storage     = 20
+db_name                  = "appdb"
+db_username              = "admin"
+db_backup_retention_days = 7
+
+# Logging + OpenSearch
+opensearch_instance_count = 2
+
+# Resident chaos/QA workload (systemd)
+enable_chaos_workload     = true
+chaos_workload_duration   = 600
+chaos_workload_oncalendar = "" # empty = manual trigger
+
+# DevOps Agent trigger — provide real values locally (do NOT commit terraform.tfvars).
+# Prefer TF_VAR_devops_agent_webhook_secret over putting the secret in a file.
+enable_devops_agent_trigger = false
+devops_agent_webhook_url    = "https://event-ai.<region>.api.aws/webhook/generic/<your-webhook-id>"
+devops_agent_webhook_secret = "" # set via TF_VAR_devops_agent_webhook_secret, never commit
+
+# Incident email (EventBridge -> SNS/SES)
+enable_incident_email       = false
+incident_notification_email = "you@example.com"
+
+# Local (eu-west-1) DevOps Agent space
+enable_local_agent_space = true

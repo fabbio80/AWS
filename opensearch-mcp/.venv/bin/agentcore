@@ -1,0 +1,6 @@
+#!/Users/frezzfab/Downloads_kiro/_GENERAL/DEVOPSAGENT-infra/opensearch-mcp/.venv/bin/python3.12
+import sys
+from bedrock_agentcore_starter_toolkit.cli.cli import main
+if __name__ == '__main__':
+    sys.argv[0] = sys.argv[0].removesuffix('.exe')
+    sys.exit(main())

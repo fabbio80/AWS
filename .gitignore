@@ -1,0 +1,27 @@
+# ---- Terraform state (contains plaintext secrets) — NEVER commit ----
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+
+# ---- Variables with real secrets (webhook secret, etc.) ----
+terraform.tfvars
+*.auto.tfvars
+
+# ---- Terraform working dirs / plans ----
+.terraform/
+.terraform.lock.hcl
+tfplan
+*.tfplan
+crash.log
+crash.*.log
+
+# ---- Local backups / snapshots (may contain old state/tfvars) ----
+_backups/
+
+# ---- Build artifacts ----
+build/*.zip
+
+# ---- Editor / OS / binary noise ----
+.DS_Store
+*.pptx
+devopsagent.code-workspace
