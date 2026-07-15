@@ -1,0 +1,135 @@
+---
+# INTENTIONALLY INSECURE DEPLOYMENT - FOR DEVOPS AGENT SECURITY ANALYSIS TESTING
+# DO NOT DEPLOY TO PRODUCTION
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vulnerable-app
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: vulnerable-app
+type: Opaque
+stringData:
+  # Anti-pattern: hardcoded credentials in manifest
+  DB_HOST: "prod-database.internal.example.com"
+  DB_USER: "admin"
+  DB_PASSWORD: "P@ssw0rd123!"
+  API_KEY: "AKIA1234567890EXAMPLE"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+  namespace: vulnerable-app
+  labels:
+    app: payment-service
+    environment: production
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+    spec:
+      # Anti-pattern: no service account specified (uses default)
+      hostNetwork: true          # Anti-pattern: host network access
+      hostPID: true              # Anti-pattern: host PID namespace
+      containers:
+      - name: payment-api
+        image: public-registry.io/unknown-vendor/payment-app:latest  # Anti-pattern: untrusted registry + latest tag
+        ports:
+        - containerPort: 8080
+          hostPort: 8080         # Anti-pattern: host port mapping
+        securityContext:
+          runAsUser: 0           # Anti-pattern: running as root
+          privileged: true       # Anti-pattern: privileged container
+          allowPrivilegeEscalation: true
+          readOnlyRootFilesystem: false
+          capabilities:
+            add:
+            - NET_ADMIN
+            - SYS_ADMIN          # Anti-pattern: dangerous capabilities
+            - SYS_PTRACE
+        env:
+        - name: DB_PASSWORD
+          value: "P@ssw0rd123!"  # Anti-pattern: secret in env var plaintext
+        - name: AWS_ACCESS_KEY_ID
+          value: "AKIAIOSFODNN7EXAMPLE"
+        - name: AWS_SECRET_ACCESS_KEY
+          value: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+        - name: DEBUG_MODE
+          value: "true"          # Anti-pattern: debug mode in prod
+        resources: {}            # Anti-pattern: no resource limits
+        volumeMounts:
+        - name: host-root
+          mountPath: /host
+        - name: docker-sock
+          mountPath: /var/run/docker.sock
+      volumes:
+      - name: host-root
+        hostPath:
+          path: /                # Anti-pattern: mounting host root filesystem
+          type: Directory
+      - name: docker-sock
+        hostPath:
+          path: /var/run/docker.sock  # Anti-pattern: Docker socket access
+          type: Socket
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-service
+  namespace: vulnerable-app
+spec:
+  type: LoadBalancer           # Anti-pattern: public LB for internal service
+  selector:
+    app: payment-service
+  ports:
+  - port: 80
+    targetPort: 8080
+    protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-all
+  namespace: vulnerable-app
+spec:
+  podSelector: {}
+  ingress:
+  - {}                         # Anti-pattern: allow all ingress
+  egress:
+  - {}                         # Anti-pattern: allow all egress
+  policyTypes:
+  - Ingress
+  - Egress
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: payment-service-admin
+subjects:
+- kind: ServiceAccount
+  name: default
+  namespace: vulnerable-app
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin          # Anti-pattern: cluster-admin to default SA
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: vulnerable-app
+data:
+  # Anti-pattern: sensitive config in ConfigMap instead of Secret
+  database_connection_string: "postgresql://admin:P@ssw0rd123!@prod-db:5432/payments"
+  encryption_key: "my-super-secret-encryption-key-12345"
+  jwt_secret: "jwt-signing-secret-do-not-share"
